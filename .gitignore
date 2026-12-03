@@ -12,6 +12,7 @@
 !/tools/fetch_migration_deps.py
 !/tools/prepare_build.py
 !/tools/device_test.sh
+!/tools/release_notes.py
 !/tools/migration/
 /tools/migration/*
 !/tools/migration/dependencies.json
