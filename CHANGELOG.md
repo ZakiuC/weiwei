@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4-beta5-weiwei2 (versionCode 15)
+
+首个预发布版本（Prerelease）。
+
+- 自动构建改为 **tag 触发的预发布流程**：推送 `v*` 标签后构建、测试、校验并创建 GitHub Pre-release。
+- CI Actions 升级到 Node 24 版本；改用 Ubuntu 预装 Android SDK 34。
+- 修复 CI 签名密钥：预发布 APK 使用与高德 Key 绑定的正式测试密钥（SHA1 `03:DB:44:EA:5F:8E:24:A4:AE:9E:75:10:0A:BE:5A:67:A9:60:01:0F`）。
+- 构建、JVM 测试、APK 校验拆分为独立步骤。
+- 包含 weiwei1 的全部适配：企业微信 5.0.10 定位 Hook、AMap 真实包名/签名修复、微微图标、移除捐赠与 TG 入口。
+
 ## 0.4-beta5-weiwei1 (versionCode 14)
 
 - 目标应用从钉钉切换为企业微信 `com.tencent.wework`。

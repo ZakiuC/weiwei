@@ -23,8 +23,8 @@ STAGE = BUILD / 'decoded'
 OUT = ROOT / 'output'
 ORIGINAL_SHA = '90c6bfaa674fe39e6eebf2fb929f4ca3833882b0db51486c8701cbe6d27eb854'
 NS = 'http://schemas.android.com/apk/res/android'
-VERSION_NAME = os.environ.get('APP_VERSION_NAME', '0.4-beta5-weiwei1')
-VERSION_CODE = int(os.environ.get('APP_VERSION_CODE', '14'))
+VERSION_NAME = os.environ.get('APP_VERSION_NAME', '0.4-beta5-weiwei2')
+VERSION_CODE = int(os.environ.get('APP_VERSION_CODE', '15'))
 if not re.fullmatch(r'[0-9][0-9A-Za-z.+_-]{0,79}', VERSION_NAME):
     raise ValueError('Invalid APP_VERSION_NAME')
 if not 12 <= VERSION_CODE <= 2100000000:
@@ -282,8 +282,7 @@ def main():
             '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000',
             '-dname', 'CN=Smartisan API102 Local Test,OU=Personal migration,O=Local,C=CN', '-noprompt')
     run(JAVAC, '-cp', DEPS / 'apksigner.jar', '-d', classes, ROOT / 'migration/SignApk.java')
-    filename = ('weiwei-api102-test1.apk' if VERSION_NAME == '0.4-beta5-weiwei1'
-                else f'weiwei-{VERSION_NAME}.apk')
+    filename = 'weiwei-api102-test1.apk'
     apk = OUT / filename
     run(JAVA, '-cp', os.pathsep.join([str(classes), str(DEPS / 'apksigner.jar')]), 'SignApk',
         'sign', keys, BUILD / 'aligned.apk', apk)

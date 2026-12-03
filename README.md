@@ -89,6 +89,13 @@ output/                    使用说明、构建结果、静态校验
 - `tools/migration/dependencies.json` 记录 libxposed API/service/interface 102.0.0、D8、apksig 的来源与哈希。
 - APK 使用 v1/v2/v3 签名，签名私钥保存在 `migration/signing/`（已 gitignore）。
 
+## 预发布流程
+
+- 推送 `v*` 标签（或手动触发 `Prerelease` workflow 并填写标签）会执行：构建 → JVM 测试 → APK 校验 → 创建 **GitHub Pre-release**。
+- Release 附件：`weiwei-<tag>.apk`、`使用说明.md`、`SHA256SUMS.txt`，正文取自 `CHANGELOG.md` 对应版本段落。
+- 需要的仓库 Secrets：`AMAP_API_KEY`、`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`。
+- 预发布使用与高德 Key 绑定的正式测试签名（SHA1 `03:DB:44:…:01:0F`），不会使用临时密钥。
+
 ## 已验证与限制
 
 - 已验证：编译、D8、签名、静态校验、JVM 测试；真机主进程/子进程 Hook 加载、快照同步、打卡页定位与围栏。
