@@ -91,7 +91,7 @@ output/                    使用说明、构建结果、静态校验
 
 ## 预发布流程
 
-- 推送 `v*` 标签（或手动触发 `Prerelease` workflow 并填写标签）会执行：构建 → JVM 测试 → APK 校验 → 创建 **GitHub Pre-release**。
+- 推送 `v*` 标签（或手动触发 `Pre-release` workflow 并填写标签）会执行：构建 → JVM 测试 → APK 校验 → 创建 **GitHub Pre-release**。
 - Release 附件：`weiwei-<tag>.apk`、`使用说明.md`、`SHA256SUMS.txt`，正文取自 `CHANGELOG.md` 对应版本段落。
 - 需要的仓库 Secrets：`AMAP_API_KEY`、`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`。
 - 预发布使用与高德 Key 绑定的正式测试签名（SHA1 `03:DB:44:…:01:0F`），不会使用临时密钥。

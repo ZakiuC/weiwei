@@ -1,4 +1,4 @@
-name: Prerelease
+name: Pre-release
 
 on:
   push:
@@ -106,7 +106,7 @@ jobs:
         run: |
           set -euxo pipefail
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag=false || true
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "weiwei ${VERSION} (Pre-release)" \
             --prerelease --notes-file release-notes.md
           gh release upload "$TAG" "weiwei-${TAG}.apk" INSTALL.md SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY"
