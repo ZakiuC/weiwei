@@ -95,6 +95,7 @@ output/                    使用说明、构建结果、静态校验
 - Release 附件：`weiwei-<tag>.apk`、`使用说明.md`、`SHA256SUMS.txt`，正文取自 `CHANGELOG.md` 对应版本段落。
 - 需要的仓库 Secrets：`AMAP_API_KEY`、`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`。
 - 预发布使用与高德 Key 绑定的正式测试签名（SHA1 `03:DB:44:…:01:0F`），不会使用临时密钥。
+- 版本号：本地 `make build` 默认 `0.4-beta5-weiwei2` / versionCode 15；CI 预发布从标签取 versionName，versionCode 使用 `1000 + run_number` 自动递增。
 
 ## 已验证与限制
 
