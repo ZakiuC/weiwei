@@ -104,14 +104,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release delete-asset "$TAG" default.md --repo "$GITHUB_REPOSITORY" --yes || true
-            gh release upload "$TAG" "weiwei-${TAG}.apk" INSTALL.md SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --notes-file release-notes.md
-          else
-            gh release create "$TAG" "weiwei-${TAG}.apk" INSTALL.md SHA256SUMS.txt \
-              --repo "$GITHUB_REPOSITORY" --title "$TAG" --prerelease --notes-file release-notes.md
-          fi
+          set -euxo pipefail
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag=false || true
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+            --prerelease --notes-file release-notes.md
+          gh release upload "$TAG" "weiwei-${TAG}.apk" INSTALL.md SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v7.0.2
