@@ -96,6 +96,7 @@ jobs:
       - name: Prepare release assets
         run: |
           cp output/weiwei-api102-test1.apk "weiwei-${TAG}.apk"
+          cp output/使用说明.md INSTALL.md
           python tools/release_notes.py "$TAG" > release-notes.md
           sha256sum "weiwei-${TAG}.apk" > SHA256SUMS.txt
 
@@ -104,10 +105,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "weiwei-${TAG}.apk" output/使用说明.md SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+            gh release delete-asset "$TAG" default.md --repo "$GITHUB_REPOSITORY" --yes || true
+            gh release upload "$TAG" "weiwei-${TAG}.apk" INSTALL.md SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --notes-file release-notes.md
           else
-            gh release create "$TAG" "weiwei-${TAG}.apk" output/使用说明.md SHA256SUMS.txt \
+            gh release create "$TAG" "weiwei-${TAG}.apk" INSTALL.md SHA256SUMS.txt \
               --repo "$GITHUB_REPOSITORY" --title "$TAG" --prerelease --notes-file release-notes.md
           fi
 
