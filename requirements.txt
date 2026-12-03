@@ -1,0 +1,2 @@
+# Build-time only: icon rendering for the APK.
+Pillow>=10.0

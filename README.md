@@ -1,178 +1,104 @@
-# 锤锤 · libxposed API 102 适配版
+# 微微（weiwei）· 企业微信定位调试模块
 
-基于 **锤锤 Smartisan 0.4-beta5** 制作的第三方适配项目，将原模块的 Legacy Xposed 实现迁移到 **libxposed API 102**，保留原有界面和环境快照格式。
+基于社区项目 **锤锤 Smartisan 0.4-beta5（libxposed API 102 迁移版）** 改造的企业微信定位调试模块。作用域为 `com.tencent.wework`，已在企业微信 5.0.10.79131 / Android 17 / LSPosed 2.2.2（API 102）上完成真机验证。
 
-感谢原模块作者及贡献者提供的基础功能。原始模块仓库：**[Xposed-Modules-Repo/com.fuck.android.rimet](https://github.com/Xposed-Modules-Repo/com.fuck.android.rimet)**。
+> 仅用于自有设备、自有账号的开发调试。请遵守所在企业与服务条款。
 
-本仓库维护新增的适配代码、APK 修改脚本和测试；这是基于原 APK 的二进制迁移工程，并非原作者发布的完整 Android Studio 源码工程，也不是官方更新版本。
+## 功能
 
-## 当前状态
+- **定位替换**：Hook 腾讯定位 SDK 的 `TencentLocationManager`（请求、回调、`getLastKnownLocation`），以及企业微信 5.0.10 的 `u14` 监听器、`d5u` 模型转换。
+- **场景还原**：`WifiManager`、`TelephonyManager`、企业微信 `ruz`/`i.I()` 返回快照中的 SSID、BSSID、网关 MAC、基站列表。
+- **系统定位**：`LocationManager` 的 `getLastKnownLocation` 与 `LocationListener` 回调替换为快照坐标，避免 SDK 与遥测拿到真实 GPS。
+- **检测对抗**：`Location.isFromMockProvider/isMock`、`Settings.Secure/Global.mock_location`、`AppOpsManager.OP_MOCK_LOCATION`、包列表过滤；腾讯 SDK 的 `fakeReason/fakeProbability/isMockGps` 固定为 0。
+- **快照采集**：沿用锤锤的「实时环境」快照，在目标地点采集坐标、WiFi、基站，再由模块写入框架 Remote Preferences。
 
-初始迁移测试版：`0.4-beta5-api102-test1`。自动构建的发布版本请见 **[GitHub Releases](https://github.com/lilu0826/Smartisan-Modern/releases)**。
+## 环境要求
 
-- 已完成 API 102 入口、Hook、配置通信和激活检测迁移。
-- 已通过编译、45 项 API 接口契约断言、定位对象转换测试、应用侧类加载隔离测试，以及 APK 静态和签名校验。
-- **使用者已反馈迁移版可以正常使用。** 尚未收集其手机型号、Android 版本及具体框架构建号，不将此反馈扩大为对所有设备的兼容承诺。
-
-## 适配内容
-
-| 部分 | 迁移后的实现 |
+| 项 | 版本 |
 | --- | --- |
-| 模块注册 | `META-INF/xposed/java_init.list`、`module.prop`、`scope.list` |
-| 生命周期 | `XposedModule`、`onModuleLoaded`、`onPackageReady` |
-| 方法 Hook | API 102 的 `hook(...).intercept(...)` |
-| 配置读取 | 框架 Remote Preferences，应用侧接入 service 102.0.0 |
-| 激活检测 | 实际框架服务连接及 API 版本检测 |
-| 定位对象 | 使用目标应用的类加载器创建，避免同名类无法转换 |
-| 定位监听器 | 保留原监听器对象身份，避免影响移除和重新注册 |
+| 设备 | Android 8.0+，已安装支持 **libxposed API 102** 的框架（本机为 LSPosed 2.2.2） |
+| 目标应用 | 企业微信 `com.tencent.wework` 5.0.10.79131（其他版本会跳过混淆类 Hook，SDK/Framework 层仍生效） |
+| 构建 | Linux / macOS，Python 3.10+，JDK 17，Android SDK Platform 34 |
+| Python | `Pillow>=10`（生成图标） |
 
-六处入口 Hook 涉及高德定位客户端、Wi-Fi 信息及基站信息；定位监听器回调在注册时安装。原有 Legacy 入口、`XposedHelpers`、`XSharedPreferences` 和模块自 Hook 激活检测已移除。
+## 快速开始
 
-## 运行要求
+```bash
+python3 -m pip install -r requirements.txt
+python3 tools/prepare_build.py          # 下载并校验原始 APK、Apktool、libxposed 依赖
 
-- 支持 **libxposed API 102** 的框架，请以框架实际显示的 API 版本为准。
-- APK 最低 Android 版本声明为 Android 8.0（API 26）；实际可用版本还取决于框架及目标应用。
-- 目标应用需要包含兼容的高德定位 SDK，并已加入模块作用域。
+# 高德 Key 只用于模块自己创建快照，与包名 + 签名绑定
+mkdir -p migration/signing
+printf '%s' '<你的32位高德Key>' > migration/signing/amap-key.txt
 
-本适配版不支持仅提供 Legacy、API 100 或 API 101 的框架。未启用 API 102 热重载，更新模块后需重启目标进程。
-
-## 安装
-
-1. **备份原版快照后再卸载。** 快照通常位于 `/sdcard/Android/data/com.fuck.android.rimet/files/profiles`，请复制到电脑或应用数据目录以外的位置。
-2. 安装适配版 APK。由于使用新的签名，不能直接覆盖作者签名的原版。
-3. 在框架中启用模块并选择目标应用。
-4. 打开模块，恢复或创建快照，重新选择需要使用的快照，等待同步到框架。
-5. 强行停止并重新打开目标应用，验证功能。
-
-构建产物默认位于 `output/app-general-api102-test1.apk`。仓库不跟踪 APK 二进制，下载源码不会附带安装包。
-
-详细步骤见 [使用说明](output/使用说明.md)。
-
-### 高德 SDK Key
-
-原 APK 内置的高德 Key 可能绑定原作者签名。重新签名后，如果创建快照出现高德鉴权错误，需要使用与包名 `com.fuck.android.rimet` 和自己签名 SHA-1 匹配的 Android SDK Key，再调整构建资源中的 `amap_api_key`。
-
-已有使用者反馈可用，但这不能保证旧 Key 在所有设备和网络环境下都有效。签名校验输出和[使用说明](output/使用说明.md)可用于排查当前测试包的签名。
-
-## 从源码构建
-
-也可以运行 `python tools/prepare_build.py` 自动获取下文指定的原始 APK、Apktool 和 Maven 依赖。所有下载均校验固定 SHA-256；已有文件哈希不一致时会停止构建。
-
-当前脚本面向 **Windows / PowerShell**，需要 Python 3.12、JDK 17 和网络连接用于准备依赖。
-
-### 1. 准备原始 APK
-
-从[原始模块 Releases](https://github.com/Xposed-Modules-Repo/com.fuck.android.rimet/releases)获取对应的 `0.4-beta5` APK，放在仓库根目录，命名为 `app-general-release.apk`。
-
-脚本只接受本次适配所用的原始文件，其 SHA-256 为：
-
-```text
-90c6bfaa674fe39e6eebf2fb929f4ca3833882b0db51486c8701cbe6d27eb854
+make build test verify                  # 构建 + JVM 测试 + APK 静态校验
+adb install -r output/weiwei-api102-test1.apk
 ```
 
-若校验不一致，请检查版本和文件来源。不要直接跳过校验；不同 APK 的混淆符号及字节码结构可能不同。
+构建产物：`output/weiwei-api102-test1.apk`
+签名 SHA-1：`03:DB:44:EA:5F:8E:24:A4:AE:9E:75:10:0A:BE:5A:67:A9:60:01:0F`
+包名：`com.fuck.android.rimet`（保持不变以兼容已有快照与 LSPosed 作用域）
 
-### 2. 准备工具与依赖
+### 高德 Key 绑定
 
-将 `JAVA_HOME` 设置为本机 JDK 17 的安装目录，然后在仓库根目录执行：
+- 包名：`com.fuck.android.rimet`
+- 发布版 SHA1：`03:DB:44:EA:5F:8E:24:A4:AE:9E:75:10:0A:BE:5A:67:A9:60:01:0F`
+- 企业微信本身不使用高德 SDK；Key 只影响模块内「创建快照」的定位鉴权。
 
-```powershell
-python tools/fetch_migration_deps.py
-Invoke-WebRequest -Uri 'https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar' -OutFile 'tools/apktool.jar'
+## 设备侧使用
+
+1. 在 LSPosed 中启用「微微」，作用域勾选 **企业微信**。
+2. 打开微微，在目标打卡地点创建/选择快照。
+3. 强行停止企业微信后重新打开。
+4. 进入打卡页确认地址与围栏。
+
+日志：
+
+```bash
+adb logcat -s WeWorkLoc
 ```
 
-依赖下载脚本会获取 API、service、interface 102.0.0、Android 编译桩、D8/R8 和签名库。依赖版本、来源及固定哈希见 [dependencies.json](tools/migration/dependencies.json)；下载后必须通过哈希校验。
-
-### 3. 构建与验证
-
-```powershell
-python migration/build.py
-python migration/test.py
-python migration/verify_apk.py
-```
-
-构建脚本每次从原始 APK 解码，应用带断言的修改，编译新增 Java 代码、生成 DEX、重新打包并签名。`io.github.libxposed:api` 仅用于编译，不会打入 APK。
-
-输出位置：
-
-| 文件或目录 | 用途 |
-| --- | --- |
-| `output/app-general-api102-test1.apk` | 迁移安装包 |
-| `output/build-result.json` | APK 哈希和本次构建信息 |
-| `output/static-verification.json` | 最终 APK 静态检查结果 |
-| `migration/build/` | 每次构建的独立工作目录 |
-| `migration/signing/local-test.p12` | 首次构建生成、后续复用的个人测试密钥 |
-
-**妥善保留签名密钥。** 重新生成密钥会导致后续包无法覆盖已有的个人测试版。密钥和构建缓存已由 `.gitignore` 排除；签名脚本使用的是本地测试配置。
+正常加载会看到 `API 102 module loaded`、`WeCom hooks ready`、`Snapshot active`、`Fake framework location`；钩子数量可用 `adb logcat -d | grep -c "Hook installed"` 检查。
 
 ## 项目结构
 
 ```text
 migration/
-  src/                     API 102 适配代码
-  tests/                   JVM 测试及模拟 Android/框架环境
-  build.py                 APK 修改、编译和打包
-  test.py                  JVM 测试入口
-  verify_apk.py            二进制清单、DEX、资源及对齐校验
-  SignApk.java              签名和签名验证
+  src/                     libxposed API 102 模块代码
+    .../ModernModule.java   入口、Hook 注册
+    .../LocationHooks.java  腾讯 SDK / Framework / u14 / d5u
+    .../FrameworkHooks.java WiFi / 基站 / mock location
+    .../WeComHooks.java     企业微信 5.0.10 混淆类
+    .../SnapshotData.java   快照解析
+    .../FakeLocation.java   腾讯定位对象 / framework Location 构造
+  tests/                   JVM 契约测试
+  build.py                 APK 解码、资源/字节码修改、编译、签名
+  verify_apk.py            二进制清单、DEX、资源、签名校验
+  SignApk.java             v1/v2/v3 签名
 tools/
-  prepare_build.py          下载并校验原 APK、Apktool 和依赖
-  fetch_migration_deps.py   依赖准备
-  migration/dependencies.json
-output/
-  使用说明.md
+  prepare_build.py         原始 APK + Apktool + Maven 依赖
+  device_test.sh           设备侧安装/日志脚本
+migration/assets/          图标与构建输入
+output/                    使用说明、构建结果、静态校验
 ```
 
-反编译工作区、原始 APK、生成 APK、第三方工具二进制和私钥均不提交到 Git。
+## 构建细节
 
-## GitHub Actions 自动发布
+- 原始 APK：仓库根目录 `app-general-release.apk`，SHA-256 固定为 `90c6bfaa674fe39e6eebf2fb929f4ca3833882b0db51486c8701cbe6d27eb854`。
+- 每次构建都从原始 APK 重新解码，不做增量修改；构建目录按时间戳隔离。
+- `tools/migration/dependencies.json` 记录 libxposed API/service/interface 102.0.0、D8、apksig 的来源与哈希。
+- APK 使用 v1/v2/v3 签名，签名私钥保存在 `migration/signing/`（已 gitignore）。
 
-工作流：[Build and release API 102](.github/workflows/release.yml)。使用 Windows runner、Python 3.12 和 JDK 17，自动下载已适配的原版 `11-0.4-beta5`，校验输入，构建签名 APK，执行测试与静态检查，再发布到 Releases。
+## 已验证与限制
 
-### 触发方式
+- 已验证：编译、D8、签名、静态校验、JVM 测试；真机主进程/子进程 Hook 加载、快照同步、打卡页定位与围栏。
+- 版本绑定：`u14/d5u/ruz` 为企业微信 5.0.10.79131 的混淆名，升级后自动跳过；腾讯 SDK 与 Framework Hook 不受影响。
+- 服务端风控：已归一 `simulateReason/simulateProbability/cheatingType`，但最终打卡提交的判定取决于企业配置，需在允许的时间窗口实测。
 
-- **手动发布**：进入仓库 **Actions → Build and release API 102 → Run workflow**，选择 `main`，填写未使用过的标签（例如 `v0.4-beta5-api102.2`），默认发布正式 Release；需要预发布时再勾选 `prerelease`。
-- **标签发布**：将 `v` 开头的版本标签推送到仓库，默认发布正式 Release。原版版本名里的 `beta5` 不影响适配版的发布状态。
+## 上游与致谢
 
-版本名取标签去掉开头的 `v`；Android `versionCode` 使用 `1000 + github.run_number` 自动递增。不要删除后重新创建工作流来重置运行编号。已有同名 Release 会使流程停止，避免覆盖旧版本；已存在的标签必须指向本次构建的提交。
+- 原始模块：[锤锤 Smartisan](https://github.com/Xposed-Modules-Repo/com.fuck.android.rimet)（作者及贡献者）
+- API 102 迁移参考：[lilu0826/Smartisan-Modern](https://github.com/lilu0826/Smartisan-Modern)
+- [libxposed](https://github.com/libxposed/api)、[Apktool](https://github.com/iBotPeaches/Apktool)、[JADX](https://github.com/skylot/jadx)
 
-Release 包含 APK、安装说明、构建来源和哈希信息、静态检查结果与 `SHA256SUMS.txt`。附件先上传到草稿 Release，全部成功后才公开；发布步骤失败时，已验证的附件仍保存在 Actions Artifact 中 14 天。若失败留下了草稿，确认原因后删除该草稿再重试，或使用新标签。
-
-### 持久签名
-
-发布必须配置两个 **Actions repository secrets**：
-
-| Secret | 内容 |
-| --- | --- |
-| `KEYSTORE_BASE64` | PKCS#12 签名文件的 Base64 内容 |
-| `KEYSTORE_PASSWORD` | 对应密钥库密码；工作流默认私钥密码相同、别名为 `migration` |
-
-本仓库发布使用现有个人测试版的签名，可覆盖同一签名的测试包。Fork 本仓库时需要自行配置自己的 Secrets，不能继承原仓库 Secrets，也不能覆盖其他签名的安装包。
-
-如需手动配置现有本地测试密钥，在 PowerShell 中执行以下命令，将内容复制到 Secret 编辑框（不要提交密钥或 Base64 文本）：
-
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path 'migration/signing/local-test.p12'))) | Set-Clipboard
-```
-
-签名文件仅在构建步骤还原到 runner 临时目录，构建结束后删除，不会上传到 Artifact 或 Release。CI 缺少密钥会直接失败，不会临时生成新密钥导致后续无法覆盖安装。
-
-本地也可通过 `APP_VERSION_NAME`、`APP_VERSION_CODE` 设置版本，通过 `SIGNING_KEYSTORE`、`KEYSTORE_PASSWORD`、`KEY_PASSWORD`、`KEY_ALIAS` 使用现有的其他签名。
-
-## 测试与问题反馈
-
-JVM 测试使用真实 API 102 接口与模拟框架，覆盖 Hook 去重、配置缺失时调用原方法、空及继承监听器、可恢复的 Hook 失败隔离、配置连接重试、跨类加载器对象转换以及快照不被修改。测试用 Android 类不会打入最终 APK。
-
-静态检查覆盖旧 API 引用清除、API 未被内嵌、类定义无重复、原 Kotlin 服务注册文件保留、二进制清单和资源对齐。构建过程中另会验证 APK v2/v3 签名。
-
-这些检查不能替代真实 ART Hook、Binder 通信和目标应用功能测试。`build-result.json` 中的 `runtime_tested` 表示构建流程是否执行过设备测试，不代表没有使用者成功运行过。
-
-反馈问题时请提供手机型号、Android 版本、框架分支/构建号及 API 版本、目标应用版本、复现步骤，以及 `Smartisan102` 相关日志。分享日志前请遮盖位置、账号等个人信息。
-
-## 鸣谢
-
-- **[锤锤 Smartisan 原始模块](https://github.com/Xposed-Modules-Repo/com.fuck.android.rimet)**：感谢原作者和贡献者实现原有界面、环境快照及定位功能；本项目在其 APK 基础上完成 API 适配。
-- **[libxposed](https://github.com/libxposed/api)** 与 **[libxposed service](https://github.com/libxposed/service)**：提供现代模块 API 和框架通信接口。
-- **[Apktool](https://github.com/iBotPeaches/Apktool)**、**[JADX](https://github.com/skylot/jadx)**：支持 APK 分析和重新构建。
-
-原模块及其内置第三方组件的权利和许可归各自作者；本适配项目不改变这些归属。请遵循原项目的用途说明，在有授权的开发与测试环境中使用。
+详细安装、日志与实测记录见 [output/使用说明.md](output/使用说明.md)。

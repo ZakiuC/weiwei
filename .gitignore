@@ -11,6 +11,7 @@
 /tools/*
 !/tools/fetch_migration_deps.py
 !/tools/prepare_build.py
+!/tools/device_test.sh
 !/tools/migration/
 /tools/migration/*
 !/tools/migration/dependencies.json
@@ -38,3 +39,7 @@ __pycache__/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local logs and temporary icon renders
+*.log
+/migration/assets/*.tmp

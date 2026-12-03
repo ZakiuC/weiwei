@@ -20,7 +20,7 @@ def main():
         path = ROOT / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists():
-            request = urllib.request.Request(url, headers={'User-Agent': 'Smartisan-Modern-build'})
+            request = urllib.request.Request(url, headers={'User-Agent': 'weiwei-build'})
             with urllib.request.urlopen(request, timeout=120) as response:
                 data = response.read()
             if hashlib.sha256(data).hexdigest() != expected:
