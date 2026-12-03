@@ -21,6 +21,7 @@ public final class AppBridge {
         if (initialized) return;
         initialized = true;
         context = app.getApplicationContext();
+        logSignature(context);
         XposedServiceHelper.registerListener(new XposedServiceHelper.OnServiceListener() {
             @Override public void onServiceBind(XposedService bound) {
                 try {
@@ -40,6 +41,33 @@ public final class AppBridge {
                 ModuleLog.info("Framework service disconnected");
             }
         });
+    }
+
+    private static void logSignature(Context app) {
+        try {
+            android.content.pm.PackageInfo legacy = app.getPackageManager().getPackageInfo(
+                    app.getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES);
+            byte[] raw = legacy.signatures[0].toByteArray();
+            java.security.MessageDigest sha1 = java.security.MessageDigest.getInstance("SHA-1");
+            ModuleLog.info("signature(GET_SIGNATURES)=" + hex(sha1.digest(raw)) + " bytes=" + raw.length);
+        } catch (Throwable error) {
+            ModuleLog.error("signature(GET_SIGNATURES) failed", error);
+        }
+        try {
+            android.content.pm.PackageInfo modern = app.getPackageManager().getPackageInfo(
+                    app.getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+            byte[] cert = modern.signingInfo.getApkContentsSigners()[0].toByteArray();
+            java.security.MessageDigest sha1 = java.security.MessageDigest.getInstance("SHA-1");
+            ModuleLog.info("signature(GET_SIGNING_CERTIFICATES)=" + hex(sha1.digest(cert)) + " bytes=" + cert.length);
+        } catch (Throwable error) {
+            ModuleLog.error("signature(GET_SIGNING_CERTIFICATES) failed", error);
+        }
+    }
+
+    private static String hex(byte[] data) {
+        StringBuilder builder = new StringBuilder();
+        for (byte value : data) builder.append(String.format("%02X", value));
+        return builder.toString();
     }
 
     public static boolean isActive() {

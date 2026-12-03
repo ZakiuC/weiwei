@@ -74,6 +74,7 @@ def verify():
         assert archive.testzip() is None
         assert 'assets/xposed_init' not in archive.namelist()
         assert archive.read('META-INF/xposed/java_init.list').decode().strip() == 'com.fuck.android.rimet.modern.ModernModule'
+        assert archive.read('META-INF/xposed/scope.list').decode().strip() == 'com.tencent.wework'
         properties = archive.read('META-INF/xposed/module.prop').decode()
         assert 'minApiVersion=102\n' in properties and 'targetApiVersion=102\n' in properties
         classes = set()
