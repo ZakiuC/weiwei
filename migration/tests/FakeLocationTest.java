@@ -57,6 +57,15 @@ public final class FakeLocationTest {
         public Cell a() { return new Cell(); }
     }
 
+    static double distanceMeters(double lat1, double lon1, double lat2, double lon2) {
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 2 * 6371000.0 * Math.asin(Math.sqrt(a));
+    }
+
     public static void main(String[] args) {
         SnapshotData data = SnapshotData.from(new Profile());
         check(data != null, "snapshot decodes");
@@ -73,8 +82,12 @@ public final class FakeLocationTest {
         Object fake = FakeLocation.tencent(TencentLocation.class, data);
         check(fake instanceof TencentLocation, "proxy type");
         TencentLocation location = (TencentLocation) fake;
-        check(Math.abs(location.getLatitude() - 31.230416) < 1e-9, "proxy latitude");
-        check(Math.abs(location.getLongitude() - 121.473701) < 1e-9, "proxy longitude");
+        double jitterDistance = distanceMeters(31.230416, 121.473701,
+                location.getLatitude(), location.getLongitude());
+        check(jitterDistance <= 9.000001, "proxy jitter within accuracy circle: " + jitterDistance);
+        check(jitterDistance > 0.0, "proxy jitter applied");
+        check(location.getAccuracy() >= 18.0f * 0.9f - 0.001f
+                && location.getAccuracy() <= 18.0f + 0.001f, "accuracy stays in snapshot range");
         check(location.getProvider().equals("gps"), "provider");
         check(location.getName().equals("人民广场"), "name");
         check(location.getAddress().contains("人民大道"), "address proxy");
